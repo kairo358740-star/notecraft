@@ -21,6 +21,7 @@ type Props = { notebook: Notebook; onBack: () => void }
 export default function NotebookView({ notebook, onBack }: Props) {
   const [index, setIndex] = useState(0)
   const [size, setSize] = useState(3) // pen thickness
+  const [color, setColor] = useState('#1a2a6c') // pen colour or eraser
 
   const pages = useLiveQuery(
     () => db.pages.where('notebookId').equals(notebook.id).sortBy('order'),
@@ -67,8 +68,28 @@ export default function NotebookView({ notebook, onBack }: Props) {
         <button onClick={() => void undo()}>Undo</button>
       </div>
 
+      <div className="pager">
+        {['#111111', '#1a2a6c', '#c62828'].map((c) => (
+          <button
+            key={c}
+            aria-label={`Pen colour ${c}`}
+            className={color === c ? 'swatch active' : 'swatch'}
+            style={{ background: c }}
+            onClick={() => setColor(c)}
+          />
+        ))}
+        <button
+          className={color === 'erase' ? 'active' : ''}
+          onClick={() => setColor('erase')}
+        >
+          Eraser
+        </button>
+      </div>
+
       <div className="page">
-        {page && <DrawingCanvas key={page.id} page={page} size={size} />}
+        {page && (
+          <DrawingCanvas key={page.id} page={page} size={size} color={color} />
+        )}
       </div>
 
       <nav className="pager">

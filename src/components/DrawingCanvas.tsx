@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, type PointerEvent } from 'react'
 import { getStroke } from 'perfect-freehand'
 import { db, type Page, type Stroke } from '../services/database/db'
 
-const LEFT = 0
-const TOP = 0
-
 function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke) {
   const outline = getStroke(stroke.points, { size: stroke.size, thinning: 0 })
+  // The eraser removes ink instead of adding it
+  ctx.globalCompositeOperation =
+    stroke.color === 'erase' ? 'destination-out' : 'source-over'
   ctx.beginPath()
   for (const [x, y] of outline) ctx.lineTo(x, y)
-  ctx.fillStyle = stroke.color
+  ctx.fillStyle = stroke.color === 'erase' ? '#000000' : stroke.color
   ctx.fill()
 }
 
@@ -18,9 +18,9 @@ function pointAt(e: PointerEvent<HTMLCanvasElement>) {
   return [e.clientX - box.left, e.clientY - box.top]
 }
 
-type Props = { page: Page; size: number }
+type Props = { page: Page; size: number; color: string }
 
-export default function DrawingCanvas({ page, size }: Props) {
+export default function DrawingCanvas({ page, size, color }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const current = useRef<Stroke | null>(null)
   const pointer = useRef<number | null>(null)
@@ -32,15 +32,8 @@ export default function DrawingCanvas({ page, size }: Props) {
     const ratio = window.devicePixelRatio || 1
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-
-    // Only allow ink inside the writing area
-    ctx.save()
-    ctx.beginPath()
-    ctx.rect(LEFT, TOP, canvas.clientWidth - LEFT, canvas.clientHeight - TOP)
-    ctx.clip()
     page.strokes?.forEach((s) => drawStroke(ctx, s))
     if (current.current) drawStroke(ctx, current.current)
-    ctx.restore()
   }, [page.strokes])
 
   useEffect(() => {
@@ -58,11 +51,13 @@ export default function DrawingCanvas({ page, size }: Props) {
 
   function start(e: PointerEvent<HTMLCanvasElement>) {
     if (pointer.current !== null) return
-    const [x, y] = pointAt(e)
-    if (x < LEFT || y < TOP) return // ignore touches in the margins
     pointer.current = e.pointerId
     e.currentTarget.setPointerCapture(e.pointerId)
-    current.current = { points: [[x, y]], color: '#1a2a6c', size }
+    current.current = {
+      points: [pointAt(e)],
+      color,
+      size: color === 'erase' ? size * 6 : size, // eraser is wider
+    }
     redraw()
   }
 

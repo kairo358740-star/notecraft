@@ -101,3 +101,11 @@ input::placeholder {
   height: 100%;
   touch-action: none; /* stops the screen scrolling while you write */
 }
+.swatch {
+  width: 44px;
+  height: 44px;
+}
+
+button.active {
+  outline: 3px solid #f2f2f2;
+}
