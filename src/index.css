@@ -173,3 +173,6 @@ button.active {
   .pad-tools input { flex-basis: 100%; }
   .pad-tools .write { padding: 24px 8px; }
 }
+.dot {
+  transition: left 40ms linear, top 40ms linear;
+}

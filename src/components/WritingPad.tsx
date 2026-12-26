@@ -77,7 +77,7 @@ export default function WritingPad({ onBack }: { onBack: () => void }) {
 
   // Sends at most about 10 updates a second
   function sendSoon(event: string, payload: object) {
-    if (Date.now() - lastSent.current < 100) return
+    if (Date.now() - lastSent.current < 40) return
     lastSent.current = Date.now()
     void send(event, payload)
   }
