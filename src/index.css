@@ -49,9 +49,14 @@ button {
 
 .page {
   flex: 1;
-  display: grid;
-  place-items: center;
-  background: white;
-  color: #777;
   border-radius: 10px;
+  background-color: #fffdf7;
+  /* The first layer is drawn on top */
+  background-image:
+    linear-gradient(to right, transparent 48px, #e57373 48px,
+      #e57373 50px, transparent 50px),           /* left margin */
+    linear-gradient(to bottom, #fffdf7 62px, #e57373 62px),  /* top margin */
+    linear-gradient(to bottom, transparent 31px, #b9d4ea 31px); /* lines */
+  background-size: 100% 100%, 100% 64px, 100% 32px;
+  background-repeat: no-repeat, no-repeat, repeat;
 }

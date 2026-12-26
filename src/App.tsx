@@ -13,7 +13,7 @@ function App() {
           <button onClick={() => setOpenNotebook(null)}>← Back</button>
           <h1>{openNotebook}</h1>
         </header>
-        <div className="page">Drawing area comes later</div>
+<div className="page" />
       </main>
     )
   }
