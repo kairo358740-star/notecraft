@@ -1,3 +1,4 @@
+import PhoneLink from './PhoneLink'
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Notebook, type Page } from '../services/database/db'
@@ -60,6 +61,7 @@ export default function NotebookView({ notebook, onBack }: Props) {
         <button onClick={onBack}>← Back</button>
         <h1>{notebook.title}</h1>
       </header>
+      <PhoneLink pageId={page?.id} />
 
       <div className="pager">
         <button disabled={size <= 1} onClick={() => setSize(size - 1)}>−</button>

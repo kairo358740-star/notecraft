@@ -109,3 +109,6 @@ input::placeholder {
 button.active {
   outline: 3px solid #f2f2f2;
 }
+.page { min-height: 384px; }
+.page.pad { flex: none; height: 384px; }
+.pad-button { position: fixed; top: 16px; right: 16px; }

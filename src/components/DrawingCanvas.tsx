@@ -18,7 +18,9 @@ function pointAt(e: PointerEvent<HTMLCanvasElement>) {
   return [e.clientX - box.left, e.clientY - box.top]
 }
 
-type Props = { page: Page; size: number; color: string }
+type Props = { page: Pick<Page, 'id' | 'strokes'>; size: number; color: string; onStroke?: (s: Stroke) => void }
+
+export default function DrawingCanvas({ page, size, color, onStroke }: Props) {
 
 export default function DrawingCanvas({ page, size, color }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -71,6 +73,11 @@ export default function DrawingCanvas({ page, size, color }: Props) {
     if (e.pointerId !== pointer.current || !current.current) return
     const stroke = current.current
     pointer.current = null
+    if (onStroke) {
+  current.current = null
+  onStroke(stroke)
+  return
+}
     await db.pages.where('id').equals(page.id).modify((p) => {
       p.strokes = [...(p.strokes ?? []), stroke]
       p.updatedAt = Date.now()
