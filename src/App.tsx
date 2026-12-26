@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Notebook } from './services/database/db'
+import NotebookView from './components/NotebookView'
 
 function App() {
   const [openNotebook, setOpenNotebook] = useState<Notebook | null>(null)
@@ -48,13 +49,10 @@ function App() {
 
   if (openNotebook) {
     return (
-      <main className="screen">
-        <header className="topbar">
-          <button onClick={() => setOpenNotebook(null)}>← Back</button>
-          <h1>{openNotebook.title}</h1>
-        </header>
-        <div className="page" />
-      </main>
+      <NotebookView
+        notebook={openNotebook}
+        onBack={() => setOpenNotebook(null)}
+      />
     )
   }
 
