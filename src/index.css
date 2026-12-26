@@ -4,12 +4,10 @@
 }
 
 input {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  color: inherit;
-  background: #1f2026;
-  border: 1px solid #3a3c44;
-  border-radius: 10px;
-  padding: 12px;
+  background: #ffffff;
+  color: #15161a;
+}
+
+input::placeholder {
+  color: #666a73;
 }
