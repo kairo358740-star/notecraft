@@ -165,15 +165,11 @@ export default function WritingPad({ onBack }: { onBack: () => void }) {
         </div>
         <span>{status}</span>
         {pointerMode && (
-          <button className={inking ? 'write active' : 'write'}
-            onContextMenu={(e) => e.preventDefault()}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId)
-              pressWrite(true)
-            }}
-            onPointerUp={() => pressWrite(false)}
-            onPointerCancel={() => pressWrite(false)}>
-            Hold to write
+          <button
+            className={inking ? 'write active' : 'write'}
+            onClick={() => pressWrite(!inking)}
+          >
+            {inking ? 'Writing: tap to aim' : 'Aiming: tap to write'}
           </button>
         )}
       </div>
