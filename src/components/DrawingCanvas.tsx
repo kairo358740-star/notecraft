@@ -4,7 +4,6 @@ import { db, type Page, type Stroke } from '../services/database/db'
 
 function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke) {
   const outline = getStroke(stroke.points, { size: stroke.size, thinning: 0 })
-  // The eraser removes ink instead of adding it
   ctx.globalCompositeOperation =
     stroke.color === 'erase' ? 'destination-out' : 'source-over'
   ctx.beginPath()
@@ -18,11 +17,14 @@ function pointAt(e: PointerEvent<HTMLCanvasElement>) {
   return [e.clientX - box.left, e.clientY - box.top]
 }
 
-type Props = { page: Pick<Page, 'id' | 'strokes'>; size: number; color: string; onStroke?: (s: Stroke) => void }
+type Props = {
+  page: Pick<Page, 'id' | 'strokes'>
+  size: number
+  color: string
+  onStroke?: (s: Stroke) => void
+}
 
 export default function DrawingCanvas({ page, size, color, onStroke }: Props) {
-
-export default function DrawingCanvas({ page, size, color }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const current = useRef<Stroke | null>(null)
   const pointer = useRef<number | null>(null)
@@ -58,7 +60,7 @@ export default function DrawingCanvas({ page, size, color }: Props) {
     current.current = {
       points: [pointAt(e)],
       color,
-      size: color === 'erase' ? size * 6 : size, // eraser is wider
+      size: color === 'erase' ? size * 6 : size,
     }
     redraw()
   }
@@ -73,11 +75,14 @@ export default function DrawingCanvas({ page, size, color }: Props) {
     if (e.pointerId !== pointer.current || !current.current) return
     const stroke = current.current
     pointer.current = null
+
+    // On the writing pad, hand the line over instead of saving it here
     if (onStroke) {
-  current.current = null
-  onStroke(stroke)
-  return
-}
+      current.current = null
+      onStroke(stroke)
+      return
+    }
+
     await db.pages.where('id').equals(page.id).modify((p) => {
       p.strokes = [...(p.strokes ?? []), stroke]
       p.updatedAt = Date.now()
