@@ -134,3 +134,42 @@ button.active {
   border: 1px solid #555;
   touch-action: none;
 }
+.dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: rgba(229, 57, 53, 0.7);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pad-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pad-tools .row { flex-wrap: wrap; }
+
+.write {
+  padding: 24px 16px;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Wider page on the laptop */
+@media (min-width: 900px) and (min-height: 600px) {
+  .screen { max-width: 1000px; }
+  .page { flex: none; aspect-ratio: 16 / 9; }
+}
+
+/* Phone held sideways: tools on the left, bigger pad */
+@media (orientation: landscape) and (max-height: 600px) {
+  .black-pad { flex-direction: row; }
+  .pad-tools { width: 150px; overflow-y: auto; }
+  .pad-tools button { padding: 8px 10px; }
+  .pad-tools input { flex-basis: 100%; }
+  .pad-tools .write { padding: 24px 8px; }
+}

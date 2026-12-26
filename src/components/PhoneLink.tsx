@@ -9,6 +9,20 @@ function makeCode() {
     (n) => letters[n % letters.length]).join('')
 }
 
+// The red pointer on the laptop page
+function showDot(x: number, y: number) {
+  const page = document.querySelector('.page')
+  if (!page) return
+  let dot = page.querySelector<HTMLDivElement>('.dot')
+  if (!dot) {
+    dot = document.createElement('div')
+    dot.className = 'dot'
+    page.appendChild(dot)
+  }
+  dot.style.left = `${x}px`
+  dot.style.top = `${y}px`
+}
+
 export default function PhoneLink({ pageId }: { pageId?: string }) {
   const [code, setCode] = useState('')
   const [status, setStatus] = useState('')
@@ -19,22 +33,22 @@ export default function PhoneLink({ pageId }: { pageId?: string }) {
   useEffect(() => {
     if (!code) return
     const channel = supabase.channel(`pad-${code}`)
+    const pageBox = document.querySelector('.page')
 
-    // Tells the phone what shape the laptop page is
     function sendSize() {
-      const el = document.querySelector('.page')
-      if (!el) return
+      if (!pageBox) return
       void channel.send({ type: 'broadcast', event: 'size',
-        payload: { w: el.clientWidth, h: el.clientHeight } })
+        payload: { w: pageBox.clientWidth, h: pageBox.clientHeight } })
     }
 
-    // Shows the line while it is still being written
     function preview(stroke: Stroke) {
       const ctx = document.querySelector<HTMLCanvasElement>('.canvas')?.getContext('2d')
       if (!ctx) return
       const ratio = window.devicePixelRatio || 1
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       drawStroke(ctx, stroke)
+      const [x, y] = stroke.points[stroke.points.length - 1]
+      showDot(x, y)
     }
 
     async function change(edit: (s: Stroke[]) => Stroke[]) {
@@ -48,6 +62,8 @@ export default function PhoneLink({ pageId }: { pageId?: string }) {
 
     channel
       .on('broadcast', { event: 'hello' }, () => sendSize())
+      .on('broadcast', { event: 'point' }, ({ payload }) =>
+        showDot(payload.x, payload.y))
       .on('broadcast', { event: 'live' }, ({ payload }) => preview(payload as Stroke))
       .on('broadcast', { event: 'stroke' }, ({ payload }) =>
         void change((s) => [...s, payload as Stroke]))
@@ -57,7 +73,16 @@ export default function PhoneLink({ pageId }: { pageId?: string }) {
         setStatus(state === 'SUBSCRIBED' ? 'Ready' : state)
         if (state === 'SUBSCRIBED') sendSize()
       })
-    return () => { void supabase.removeChannel(channel) }
+
+    // Updates the phone if the laptop page changes size
+    const observer = new ResizeObserver(sendSize)
+    if (pageBox) observer.observe(pageBox)
+
+    return () => {
+      observer.disconnect()
+      document.querySelector('.dot')?.remove()
+      void supabase.removeChannel(channel)
+    }
   }, [code])
 
   if (!code) return <button onClick={() => setCode(makeCode())}>Connect phone</button>
