@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Notebook, type Page } from '../services/database/db'
+import DrawingCanvas from './DrawingCanvas'
 
 function makePage(notebookId: string, order: number): Page {
   const now = Date.now()
@@ -49,7 +50,11 @@ export default function NotebookView({ notebook, onBack }: Props) {
         <h1>{notebook.title}</h1>
       </header>
 
-      <div className="page" />
+      <div className="page">
+        {pages?.[index] && (
+          <DrawingCanvas key={pages[index].id} page={pages[index]} />
+        )}
+      </div>
 
       <nav className="pager">
         <button disabled={index === 0} onClick={() => setIndex(index - 1)}>
@@ -58,6 +63,19 @@ export default function NotebookView({ notebook, onBack }: Props) {
         <span>{index + 1} / {total || 1}</span>
         <button disabled={index >= total - 1} onClick={() => setIndex(index + 1)}>
           Next
+        </button>
+        <button
+          onClick={() => {
+            const page = pages?.[index]
+            if (!page) return
+            void db.pages.where('id').equals(page.id).modify((p) => {
+              p.strokes = p.strokes?.slice(0, -1)
+              p.updatedAt = Date.now()
+              p.version += 1
+            })
+          }}
+        >
+          Undo
         </button>
         <button onClick={() => void addPage()}>+ Page</button>
       </nav>
