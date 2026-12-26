@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, type PointerEvent } from 'react'
 import { getStroke } from 'perfect-freehand'
 import { db, type Page, type Stroke } from '../services/database/db'
 
+const LEFT = 0
+const TOP = 0
+
 function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke) {
   const outline = getStroke(stroke.points, { size: stroke.size, thinning: 0 })
   ctx.beginPath()
@@ -15,10 +18,12 @@ function pointAt(e: PointerEvent<HTMLCanvasElement>) {
   return [e.clientX - box.left, e.clientY - box.top]
 }
 
-export default function DrawingCanvas({ page }: { page: Page }) {
+type Props = { page: Page; size: number }
+
+export default function DrawingCanvas({ page, size }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const current = useRef<Stroke | null>(null)   // line being drawn
-  const pointer = useRef<number | null>(null)   // finger drawing it
+  const current = useRef<Stroke | null>(null)
+  const pointer = useRef<number | null>(null)
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
@@ -27,14 +32,20 @@ export default function DrawingCanvas({ page }: { page: Page }) {
     const ratio = window.devicePixelRatio || 1
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+    // Only allow ink inside the writing area
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(LEFT, TOP, canvas.clientWidth - LEFT, canvas.clientHeight - TOP)
+    ctx.clip()
     page.strokes?.forEach((s) => drawStroke(ctx, s))
     if (current.current) drawStroke(ctx, current.current)
+    ctx.restore()
   }, [page.strokes])
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    // Keeps the drawing sharp and correctly sized
     const observer = new ResizeObserver(() => {
       const ratio = window.devicePixelRatio || 1
       canvas.width = canvas.clientWidth * ratio
@@ -46,10 +57,12 @@ export default function DrawingCanvas({ page }: { page: Page }) {
   }, [redraw])
 
   function start(e: PointerEvent<HTMLCanvasElement>) {
-    if (pointer.current !== null) return // ignore a second finger
+    if (pointer.current !== null) return
+    const [x, y] = pointAt(e)
+    if (x < LEFT || y < TOP) return // ignore touches in the margins
     pointer.current = e.pointerId
     e.currentTarget.setPointerCapture(e.pointerId)
-    current.current = { points: [pointAt(e)], color: '#1a2a6c', size: 3 }
+    current.current = { points: [[x, y]], color: '#1a2a6c', size }
     redraw()
   }
 

@@ -20,13 +20,13 @@ type Props = { notebook: Notebook; onBack: () => void }
 
 export default function NotebookView({ notebook, onBack }: Props) {
   const [index, setIndex] = useState(0)
+  const [size, setSize] = useState(3) // pen thickness
 
   const pages = useLiveQuery(
     () => db.pages.where('notebookId').equals(notebook.id).sortBy('order'),
     [notebook.id]
   )
 
-  // Give a new notebook its first page
   useEffect(() => {
     void db.transaction('rw', db.pages, async () => {
       const count = await db.pages.where('notebookId').equals(notebook.id).count()
@@ -35,12 +35,22 @@ export default function NotebookView({ notebook, onBack }: Props) {
   }, [notebook.id])
 
   const total = pages?.length ?? 0
+  const page = pages?.[index]
 
   async function addPage() {
     const last = pages?.[total - 1]
     if (!last) return
     await db.pages.add(makePage(notebook.id, last.order + 1))
-    setIndex(total) // jump to the new page
+    setIndex(total)
+  }
+
+  async function undo() {
+    if (!page) return
+    await db.pages.where('id').equals(page.id).modify((p) => {
+      p.strokes = p.strokes?.slice(0, -1)
+      p.updatedAt = Date.now()
+      p.version += 1
+    })
   }
 
   return (
@@ -50,10 +60,15 @@ export default function NotebookView({ notebook, onBack }: Props) {
         <h1>{notebook.title}</h1>
       </header>
 
+      <div className="pager">
+        <button disabled={size <= 1} onClick={() => setSize(size - 1)}>−</button>
+        <span>Pen size: {size}</span>
+        <button disabled={size >= 12} onClick={() => setSize(size + 1)}>+</button>
+        <button onClick={() => void undo()}>Undo</button>
+      </div>
+
       <div className="page">
-        {pages?.[index] && (
-          <DrawingCanvas key={pages[index].id} page={pages[index]} />
-        )}
+        {page && <DrawingCanvas key={page.id} page={page} size={size} />}
       </div>
 
       <nav className="pager">
@@ -63,19 +78,6 @@ export default function NotebookView({ notebook, onBack }: Props) {
         <span>{index + 1} / {total || 1}</span>
         <button disabled={index >= total - 1} onClick={() => setIndex(index + 1)}>
           Next
-        </button>
-        <button
-          onClick={() => {
-            const page = pages?.[index]
-            if (!page) return
-            void db.pages.where('id').equals(page.id).modify((p) => {
-              p.strokes = p.strokes?.slice(0, -1)
-              p.updatedAt = Date.now()
-              p.version += 1
-            })
-          }}
-        >
-          Undo
         </button>
         <button onClick={() => void addPage()}>+ Page</button>
       </nav>
