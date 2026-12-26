@@ -112,3 +112,25 @@ button.active {
 .page { min-height: 384px; }
 .page.pad { flex: none; height: 384px; }
 .pad-button { position: fixed; top: 16px; right: 16px; }
+.black-pad {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+
+.pad-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.pad-canvas {
+  border: 1px solid #555;
+  touch-action: none;
+}
